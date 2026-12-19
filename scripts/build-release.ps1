@@ -493,18 +493,8 @@ foreach ($source in $sources) {
     }
 }
 
-# Verify launcher/src-tauri/src/pcsetup.rs SHADER_PACK_SHA256 matches the compiled
-# shader pack (name, NUL, raw file SHA-256 in ordinal byte order) so a release can
-# never ship with a stale fingerprint that flags healthy installs as "Fix needed".
-$pcsetupPath = Join-Path $launcherDir 'src-tauri\src\pcsetup.rs'
-$pcsetupMatches = [regex]::Matches(
-    (Get-Content -Raw -LiteralPath $pcsetupPath),
-    '(?m)^[ \t]*const SHADER_PACK_SHA256:\s*&str\s*=\s*"([0-9a-f]{64})";'
-)
-if ($pcsetupMatches.Count -ne 1) {
-    throw "Expected one SHADER_PACK_SHA256 constant in '$pcsetupPath'."
-}
-$pinnedShaderPack = $pcsetupMatches[0].Groups[1].Value
+# Fingerprint the exact shader files that will be packaged: name, NUL, then raw file SHA-256,
+# in ordinal name order. Compare this with the fingerprint embedded in the freshly built launcher.
 $sortedShaderNames = [string[]]@($shaderFiles.Keys)
 [Array]::Sort($sortedShaderNames, [StringComparer]::Ordinal)
 $packHasher = [Security.Cryptography.IncrementalHash]::CreateHash([Security.Cryptography.HashAlgorithmName]::SHA256)
@@ -524,10 +514,9 @@ try {
     $packHasher.Dispose()
     $fileHasher.Dispose()
 }
-if ($actualShaderPack -cne $pinnedShaderPack) {
-    throw "SHADER_PACK_SHA256 in '$pcsetupPath' ($pinnedShaderPack) disagrees with compiled shader-replace ($actualShaderPack). Update SHADER_PACK_SHA256 before packaging."
+if ($actualShaderPack -cne $embeddedShaderPack) {
+    throw "Packaged shader fingerprint $actualShaderPack differs from the launcher's embedded fingerprint $embeddedShaderPack."
 }
-
 $package = 'vodka-win64'
 $zipName = "$package.zip"
 $setupName = 'VODKA-Setup.exe'

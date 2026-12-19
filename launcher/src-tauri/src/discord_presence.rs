@@ -140,7 +140,7 @@ fn run(client_id: String, game_running: Arc<Mutex<bool>>, receive: mpsc::Receive
         }
         if let Some(connection) = ipc.as_mut() {
             let playing = *game_running.lock().unwrap();
-            let large_image = if playing { "vi" } else { "logo" };
+            let large_image = if playing { "vi" } else { "logo_v2" };
             let details = if playing { "In game" } else { "In launcher" };
             let mut assets = serde_json::json!({"large_image": large_image});
             if let Some(image) = gpu_image {
