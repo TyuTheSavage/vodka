@@ -132,7 +132,7 @@ fn run(client_id: String, game_running: Arc<Mutex<bool>>, receive: mpsc::Receive
         _ => None,
     };
     let os = host_os_label(&hardware.os);
-    let version = format!("v{}", crate::updater::CURRENT_VERSION);
+    let version = format!("v{}", crate::updater::DISPLAY_VERSION);
     let mut ipc: Option<Ipc> = None;
     loop {
         if ipc.is_none() {
